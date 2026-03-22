@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+layers/common/nodejs/node_modules/
+
+# ZIP files
+*.zip
+
+# AWS output files
+output.json
+/tmp/
+
+# Environment files (NEVER commit secrets)
+.env
+.env.local
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log

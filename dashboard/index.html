@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Hunter Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #080810;
+    --surface:  #0e0e1a;
+    --card:     #12121f;
+    --border:   #1e1e35;
+    --border2:  #2a2a45;
+    --text:     #d4d4e8;
+    --muted:    #5a5a80;
+    --accent:   #6c8ef5;
+    --green:    #3dd68c;
+    --orange:   #f0a050;
+    --red:      #f05060;
+    --purple:   #a78bfa;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── Noise overlay ─────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ─── Header ─────────────────────────────────────── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,8,16,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--purple)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .header-meta { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .refresh-btn { background: var(--surface); border: 1px solid var(--border2); color: var(--text); padding: 8px 16px; border-radius: 8px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── Main ───────────────────────────────────────── */
+  main { flex: 1; padding: 32px; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+  /* ─── Config Panel ───────────────────────────────── */
+  .config-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+  .config-panel h2 { font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .config-field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .config-field input {
+    width: 100%; background: var(--card); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 12px; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .config-field input:focus { border-color: var(--accent); }
+  .config-actions { margin-top: 16px; display: flex; gap: 10px; }
+  .btn { padding: 10px 20px; border-radius: 8px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #8aaaf8; }
+  .btn-secondary { background: var(--card); border: 1px solid var(--border2); color: var(--muted); }
+  .btn-secondary:hover { border-color: var(--border2); color: var(--text); }
+
+  /* ─── Stats Bar ──────────────────────────────────── */
+  .stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 16px; }
+  .stat-value { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .stat-card.accent .stat-value { color: var(--accent); }
+  .stat-card.green .stat-value  { color: var(--green); }
+  .stat-card.orange .stat-value { color: var(--orange); }
+  .stat-card.purple .stat-value { color: var(--purple); }
+  .stat-card.red .stat-value    { color: var(--red); }
+
+  /* ─── Filters ─────────────────────────────────────── */
+  .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .filter-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-btn:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+  .search-box { margin-left: auto; }
+  .search-box input { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; color: var(--text); font-family: 'Syne', sans-serif; font-size: 12px; outline: none; width: 220px; }
+  .search-box input:focus { border-color: var(--accent); }
+
+  /* ─── Job Cards ───────────────────────────────────── */
+  #jobs-grid { display: flex; flex-direction: column; gap: 10px; }
+
+  .job-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: start;
+    transition: border-color 0.2s, transform 0.15s;
+    animation: slideIn 0.3s ease both;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .job-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+
+  .score-ring { width: 56px; height: 56px; flex-shrink: 0; position: relative; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .score-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+  .job-body { min-width: 0; }
+  .job-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+  .job-title { font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .source-tag { flex-shrink: 0; background: var(--surface); border: 1px solid var(--border2); border-radius: 5px; padding: 2px 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--accent); }
+  .job-company { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .job-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  .job-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex-shrink: 0; }
+  .apply-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 9px 18px; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: block; text-align: center; transition: background 0.2s; white-space: nowrap; }
+  .apply-btn:hover { background: #8aaaf8; }
+  .status-select { background: var(--surface); border: 1px solid var(--border2); border-radius: 6px; padding: 6px 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); cursor: pointer; outline: none; }
+
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 5px; padding: 3px 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+  .status-new       { background: rgba(108,142,245,0.15); color: var(--accent); }
+  .status-notified  { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .status-applied   { background: rgba(61,214,140,0.15);  color: var(--green); }
+  .status-skipped   { background: rgba(90,90,128,0.1);    color: var(--muted); }
+
+  /* ─── Empty & Loading ────────────────────────────── */
+  .empty { text-align: center; padding: 80px 32px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty h3 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  .loading { text-align: center; padding: 60px; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── AWS Credentials Note ───────────────────────── */
+  .aws-note { background: rgba(108,142,245,0.06); border: 1px solid rgba(108,142,245,0.2); border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 12px; color: var(--muted); line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+  .aws-note strong { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎯</div>
+      <div class="logo-text">Job<span>Hunter</span></div>
+    </div>
+    <div class="header-right">
+      <div class="live-dot"></div>
+      <div class="header-meta" id="last-refresh">–</div>
+      <button class="refresh-btn" onclick="loadJobs()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- AWS Config Panel -->
+    <div class="config-panel">
+      <h2>AWS Configuration</h2>
+      <div class="config-grid">
+        <div class="config-field">
+          <label>AWS Region</label>
+          <input type="text" id="cfg-region" value="us-east-2" placeholder="us-east-2">
+        </div>
+        <div class="config-field">
+          <label>DynamoDB Table</label>
+          <input type="text" id="cfg-table" value="job-tracker" placeholder="job-tracker">
+        </div>
+        <div class="config-field">
+          <label>Access Key ID</label>
+          <input type="text" id="cfg-access-key" placeholder="AKIA...">
+        </div>
+        <div class="config-field">
+          <label>Secret Access Key</label>
+          <input type="password" id="cfg-secret-key" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="aws-note">
+        <strong>Note:</strong> Credentials are used only in your browser — never sent anywhere else.
+        For production use, set up a read-only IAM user with DynamoDB Scan access only.
+      </div>
+      <div class="config-actions">
+        <button class="btn btn-primary" onclick="loadJobs()">Connect & Load Jobs</button>
+        <button class="btn btn-secondary" onclick="loadDemoData()">Load Demo Data</button>
+      </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat-card accent"><div class="stat-value" id="stat-total">–</div><div class="stat-label">Total Tracked</div></div>
+      <div class="stat-card green"> <div class="stat-value" id="stat-matched">–</div><div class="stat-label">High Match</div></div>
+      <div class="stat-card purple"><div class="stat-value" id="stat-applied">–</div><div class="stat-label">Applied</div></div>
+      <div class="stat-card orange"><div class="stat-value" id="stat-avg">–</div><div class="stat-label">Avg Score</div></div>
+      <div class="stat-card red">   <div class="stat-value" id="stat-today">–</div><div class="stat-label">Today</div></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('new', this)">New</button>
+      <button class="filter-btn" onclick="setFilter('notified', this)">Notified</button>
+      <button class="filter-btn" onclick="setFilter('applied', this)">Applied</button>
+      <button class="filter-btn" onclick="setFilter('skipped', this)">Skipped</button>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Search title, company..." oninput="renderJobs()">
+      </div>
+    </div>
+
+    <!-- Jobs List -->
+    <div id="jobs-grid">
+      <div class="empty">
+        <div class="empty-icon">🔌</div>
+        <h3>Not connected</h3>
+        <p>Enter your AWS credentials above and click <strong>Connect & Load Jobs</strong><br>or load demo data to preview the dashboard.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+let allJobs    = [];
+let filter     = 'all';
+
+// ─── AWS DynamoDB Fetch (via AWS Signature V4) ─────────────────────────────
+// NOTE: This is a simplified fetch using AWS REST API directly from browser.
+// For production, use AWS Amplify or a small backend proxy instead.
+
+async function loadJobs() {
+  const region    = document.getElementById('cfg-region').value.trim();
+  const table     = document.getElementById('cfg-table').value.trim();
+  const accessKey = document.getElementById('cfg-access-key').value.trim();
+  const secretKey = document.getElementById('cfg-secret-key').value.trim();
+
+  if (!accessKey || !secretKey) {
+    loadDemoData();
+    return;
+  }
+
+  document.getElementById('jobs-grid').innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      Fetching jobs from DynamoDB...
+    </div>`;
+
+  try {
+    // Use AWS SDK via CDN for proper auth
+    const data = await scanDynamoDB(region, table, accessKey, secretKey);
+    allJobs = data.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+    updateStats();
+    renderJobs();
+    document.getElementById('last-refresh').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  } catch (err) {
+    document.getElementById('jobs-grid').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">⚠️</div>
+        <h3>Connection failed</h3>
+        <p>${err.message}<br><br>Check your credentials and try again, or load demo data.</p>
+      </div>`;
+  }
+}
+
+async function scanDynamoDB(region, table, accessKey, secretKey) {
+  // Minimal AWS Signature V4 implementation for DynamoDB Scan
+  const endpoint = `https://dynamodb.${region}.amazonaws.com/`;
+  const body     = JSON.stringify({ TableName: table });
+
+  const date    = new Date();
+  const dateStr = date.toISOString().replace(/[:\-]|\.\d{3}/g, '').slice(0, 15) + 'Z';
+  const dateDay = dateStr.slice(0, 8);
+
+  const headers = {
+    'Content-Type':         'application/x-amz-json-1.0',
+    'X-Amz-Target':         'DynamoDB_20120810.Scan',
+    'X-Amz-Date':           dateStr,
+    'X-Amz-Content-Sha256': await sha256hex(body),
+    'Host':                  `dynamodb.${region}.amazonaws.com`,
+  };
+
+  const sig = await signRequest({ method: 'POST', url: endpoint, headers, body, region, service: 'dynamodb', accessKey, secretKey, dateStr, dateDay });
+  headers['Authorization'] = sig;
+
+  const res = await fetch(endpoint, { method: 'POST', headers, body });
+  if (!res.ok) throw new Error(`DynamoDB error: ${res.status} ${await res.text()}`);
+
+  const json = await res.json();
+  return (json.Items || []).map(unmarshalItem);
+}
+
+function unmarshalItem(item) {
+  const out = {};
+  for (const [k, v] of Object.entries(item)) {
+    out[k] = v.S || v.N || v.BOOL || v.NULL || v.L || v.M || '';
+  }
+  return out;
+}
+
+// ─── AWS Signature V4 ──────────────────────────────────────────────────────
+async function sha256hex(data) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function hmac(key, data) {
+  const k = typeof key === 'string' ? new TextEncoder().encode(key) : key;
+  const cryptoKey = await crypto.subtle.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(data)));
+}
+
+async function signRequest({ method, url, headers, body, region, service, accessKey, secretKey, dateStr, dateDay }) {
+  const canonicalHeaders = Object.entries(headers).sort(([a],[b]) => a.toLowerCase().localeCompare(b.toLowerCase()))
+    .map(([k,v]) => `${k.toLowerCase()}:${v.trim()}`).join('\n') + '\n';
+  const signedHeaders = Object.keys(headers).map(k => k.toLowerCase()).sort().join(';');
+  const payloadHash   = await sha256hex(body);
+  const canonicalReq  = [method, '/', '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
+  const credScope     = `${dateDay}/${region}/${service}/aws4_request`;
+  const strToSign     = `AWS4-HMAC-SHA256\n${dateStr}\n${credScope}\n${await sha256hex(canonicalReq)}`;
+
+  const sigKey = await hmac(await hmac(await hmac(await hmac('AWS4'+secretKey, dateDay), region), service), 'aws4_request');
+  const signature = Array.from(await hmac(sigKey, strToSign)).map(b => b.toString(16).padStart(2,'0')).join('');
+
+  return `AWS4-HMAC-SHA256 Credential=${accessKey}/${credScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+}
+
+// ─── Demo Data ─────────────────────────────────────────────────────────────
+function loadDemoData() {
+  allJobs = [
+    { jobId:'demo-1', title:'Senior Backend Engineer', company:'Stripe', location:'Chicago, IL', salary:'$140K – $180K', matchScore:94, status:'new',      source:'Adzuna',  postedAt: new Date(Date.now()-7200000).toISOString(),  applyUrl:'#', description:'Node.js, TypeScript, PostgreSQL, Redis, microservices, AWS, REST APIs, payment processing systems' },
+    { jobId:'demo-2', title:'Node.js Engineer',        company:'Braintree', location:'Remote', salary:'$130K',          matchScore:88, status:'notified',   source:'Indeed',  postedAt: new Date(Date.now()-14400000).toISOString(), applyUrl:'#', description:'Node.js, Express, NestJS, MySQL, MongoDB, Docker, AWS Lambda, CI/CD, API development' },
+    { jobId:'demo-3', title:'Backend Engineer (PHP/Laravel)', company:'Shopify', location:'Remote', salary:'$120K – $150K', matchScore:85, status:'applied', source:'Adzuna',  postedAt: new Date(Date.now()-86400000).toISOString(), applyUrl:'#', description:'Laravel, PHP, MySQL, Redis, Elasticsearch, microservices, high traffic systems, 5+ years' },
+    { jobId:'demo-4', title:'Software Engineer – Platform', company:'Cloudflare', location:'Chicago, IL', salary:'$125K', matchScore:82, status:'new',      source:'Indeed',  postedAt: new Date(Date.now()-3600000).toISOString(),  applyUrl:'#', description:'TypeScript, Node.js, PostgreSQL, distributed systems, API design, AWS, scalability' },
+    { jobId:'demo-5', title:'Full Stack Engineer',     company:'Figma',    location:'Remote',     salary:'Not specified',  matchScore:71, status:'skipped',  source:'Adzuna',  postedAt: new Date(Date.now()-43200000).toISOString(), applyUrl:'#', description:'React, Node.js, TypeScript, frontend heavy role, WebGL, Canvas API, design tools' },
+    { jobId:'demo-6', title:'Senior API Engineer',     company:'Plaid',    location:'Chicago, IL', salary:'$135K – $165K', matchScore:91, status:'new',      source:'Indeed',  postedAt: new Date(Date.now()-1800000).toISOString(),  applyUrl:'#', description:'Node.js, NestJS, PostgreSQL, Redis, financial APIs, OAuth, microservices, AWS, high scale' },
+  ];
+  updateStats();
+  renderJobs();
+  document.getElementById('last-refresh').textContent = 'Demo data loaded';
+}
+
+// ─── Stats ─────────────────────────────────────────────────────────────────
+function updateStats() {
+  const today    = new Date().toDateString();
+  const high     = allJobs.filter(j => j.matchScore >= 80);
+  const applied  = allJobs.filter(j => j.status === 'applied');
+  const todayJ   = allJobs.filter(j => new Date(j.trackedAt || j.postedAt).toDateString() === today);
+  const avg      = allJobs.length ? Math.round(allJobs.reduce((s,j) => s + (+j.matchScore||0), 0) / allJobs.length) : 0;
+
+  document.getElementById('stat-total').textContent   = allJobs.length;
+  document.getElementById('stat-matched').textContent = high.length;
+  document.getElementById('stat-applied').textContent = applied.length;
+  document.getElementById('stat-avg').textContent     = avg + '%';
+  document.getElementById('stat-today').textContent   = todayJ.length;
+}
+
+// ─── Filter & Search ───────────────────────────────────────────────────────
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderJobs();
+}
+
+function renderJobs() {
+  const q = document.getElementById('search-input')?.value.toLowerCase() || '';
+  let jobs = allJobs.filter(j => {
+    if (filter !== 'all' && j.status !== filter) return false;
+    if (q && !`${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const grid = document.getElementById('jobs-grid');
+
+  if (jobs.length === 0) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><h3>No jobs found</h3><p>Try a different filter or search term.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = jobs.map((job, i) => buildJobCard(job, i)).join('');
+}
+
+function buildJobCard(job, idx) {
+  const score      = +job.matchScore || 0;
+  const radius     = 22;
+  const circ       = 2 * Math.PI * radius;
+  const dash       = (score / 100) * circ;
+  const scoreColor = score >= 90 ? '#3dd68c' : score >= 82 ? '#6c8ef5' : '#a78bfa';
+  const timeStr    = timeAgo(job.postedAt);
+
+  const statusClass = `status-${job.status || 'new'}`;
+  const statusLabel = (job.status || 'new').charAt(0).toUpperCase() + (job.status||'new').slice(1);
+
+  return `
+  <div class="job-card" style="animation-delay:${idx * 40}ms">
+    <div class="score-ring">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="${radius}" fill="none" stroke="#1e1e35" stroke-width="4"/>
+        <circle cx="28" cy="28" r="${radius}" fill="none" stroke="${scoreColor}" stroke-width="4"
+          stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>
+      </svg>
+      <div class="score-text" style="color:${scoreColor}">${score}%</div>
+    </div>
+
+    <div class="job-body">
+      <div class="job-title-row">
+        <div class="job-title">${esc(job.title)}</div>
+        <span class="source-tag">${esc(job.source)}</span>
+        <span class="status-badge ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="job-company">${esc(job.company)}</div>
+      <div class="job-tags">
+        <span class="tag">📍 ${esc(job.location)}</span>
+        ${job.salary && job.salary !== 'Not specified' ? `<span class="tag">💰 ${esc(job.salary)}</span>` : ''}
+        <span class="tag">🕐 ${timeStr}</span>
+      </div>
+    </div>
+
+    <div class="job-actions">
+      <a href="${job.applyUrl}" class="apply-btn" target="_blank">Apply →</a>
+      <select class="status-select" onchange="updateStatus('${job.jobId}', this.value)">
+        <option value="new"      ${job.status==='new'?'selected':''}>New</option>
+        <option value="notified" ${job.status==='notified'?'selected':''}>Notified</option>
+        <option value="applied"  ${job.status==='applied'?'selected':''}>Applied</option>
+        <option value="skipped"  ${job.status==='skipped'?'selected':''}>Skipped</option>
+        <option value="ignored"  ${job.status==='ignored'?'selected':''}>Ignored</option>
+      </select>
+    </div>
+  </div>`;
+}
+
+function updateStatus(jobId, status) {
+  const job = allJobs.find(j => j.jobId === jobId);
+  if (job) { job.status = status; updateStats(); }
+}
+
+function timeAgo(iso) {
+  if (!iso) return 'Recently';
+  const diff = Date.now() - new Date(iso).getTime();
+  const h = Math.floor(diff/3600000), m = Math.floor(diff/60000);
+  if (h > 48) return Math.floor(h/24) + 'd ago';
+  if (h > 0)  return h + 'h ago';
+  if (m > 0)  return m + 'm ago';
+  return 'Just now';
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Auto-load demo on first open
+loadDemoData();
+</script>
+</body>
+</html>

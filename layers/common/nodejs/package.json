@@ -1,0 +1,13 @@
+{
+  "name": "job-hunter-common-layer",
+  "version": "1.0.0",
+  "description": "Shared utilities for Job Hunter Lambda functions",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.600.0",
+    "@aws-sdk/client-s3": "^3.600.0",
+    "@aws-sdk/client-ses": "^3.600.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.600.0",
+    "@aws-sdk/util-dynamodb": "^3.600.0",
+    "pdf-parse": "^1.1.1"
+  }
+}

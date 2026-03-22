@@ -1,0 +1,16 @@
+{
+  "name": "job-hunter",
+  "version": "1.0.0",
+  "description": "Smart job digest automation on AWS Free Tier",
+  "scripts": {
+    "deploy":        "chmod +x infra/deploy.sh && ./infra/deploy.sh",
+    "extract-resume": "aws lambda invoke --function-name job-hunter-resume-extractor --region us-east-2 /tmp/out.json && cat /tmp/out.json",
+    "test-run":      "aws lambda invoke --function-name job-hunter-orchestrator --region us-east-2 /tmp/out.json && cat /tmp/out.json",
+    "logs":          "aws logs tail /aws/lambda/job-hunter-orchestrator --follow --region us-east-2",
+    "logs-matcher":  "aws logs tail /aws/lambda/job-hunter-matcher --follow --region us-east-2",
+    "logs-scraper":  "aws logs tail /aws/lambda/job-hunter-scraper --follow --region us-east-2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
